@@ -483,7 +483,7 @@ export const SolarUI: React.FC = () => {
             ¿Querés optimizar tu consumo energético?
           </strong>
           <span className={styles.ctaContact}>
-            aldo.sarelli@kinergiasas.com · +54 11 32973461
+            aldo.sarelli@kinergiasas.com · +54 11 2631-4831
           </span>
         </div>
         <a href="/contacto" className={styles.ctaBtn}>

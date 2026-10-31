@@ -164,7 +164,7 @@ const ProductosUI: React.FC = () => {
                 )}
 
                 <a
-                  href="https://wa.me/541132973461"
+                  href="https://wa.me/5491126314831"
                   target="_blank"
                   rel="noopener noreferrer"
                   className={styles.cta}

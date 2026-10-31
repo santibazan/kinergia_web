@@ -436,7 +436,7 @@ export const CalculadoraElectricaUI: React.FC = () => {
                 </div>
 
                 <a
-                  href={`https://wa.me/541132973461?text=${waMsg}`}
+                  href={`https://wa.me/5491126314831?text=${waMsg}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={styles.waBtn}
