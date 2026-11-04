@@ -1,5 +1,6 @@
 import { useState } from "react";
 import styles from "./CalculadoraTermotanque.module.css";
+import { enviarLead, track } from "./leads";
 
 // ── Constantes técnicas (datos reales Argentina 2026) ──
 const PRECIO_GAS_M3_ARS = 650; // $/m³ de gas natural promedio
@@ -151,6 +152,25 @@ export const CalculadoraTermotanqueUI: React.FC = () => {
         whatsapp: form.whatsapp.trim(),
       });
 
+      // ── Captura del lead. Si falla, la persona igual ve su resultado ──
+      enviarLead({
+        calculadora: "termotanque",
+        nombre: form.nombre.trim(),
+        whatsapp: form.whatsapp.trim(),
+        tipo_instalacion: TIPO_LABELS[form.tipo],
+        consumo: `${Math.round(litrosDia)} L/día`,
+        sistema: `${cantidadColectores} colectores (${parseFloat(areaInstaladaM2.toFixed(1))} m²) + tanque ${capacidadTanqueLitros}L`,
+        ahorro_mensual_ars: ahorroMensualArs,
+        inversion_usd: inversionUsd,
+      });
+
+      // Queda inerte hasta que se cargue el píxel de Meta en index.html
+      track("Lead", {
+        content_name: "Calculadora termotanque",
+        value: inversionUsd,
+        currency: "USD",
+      });
+
       setLoading(false);
     }, 700);
   };
@@ -192,21 +212,24 @@ export const CalculadoraTermotanqueUI: React.FC = () => {
               <span className={styles.accent}>ideal para vos</span>
             </h1>
             <p className={styles.desc}>
-              Ingresá cuántas personas viven en tu casa o tu consumo diario de
-              agua caliente y calculamos la superficie de colectores, el tanque
-              recomendado y el ahorro real estimado en gas.
+              Indicá cuántas personas viven en tu casa o cuál es tu consumo
+              diario de agua caliente. Con esa información estimamos la
+              superficie de colectores, la capacidad del tanque y el posible
+              ahorro de energía.
             </p>
 
             <div className={styles.info}>
               <h2 className={styles.infoTitle}>
-                ¿Qué es un termotanque solar?
+                Una parte importante del consumo del hogar
               </h2>
               <p className={styles.infoText}>
-                Un termotanque solar usa colectores para captar la energía del
-                sol y calentar el agua sanitaria de tu hogar, comercio o
-                industria, reduciendo el consumo de gas o electricidad, las
-                emisiones y la dependencia de fuentes convencionales de manera
-                segura y sustentable.
+                El calentamiento de agua sanitaria puede representar entre el
+                15% y el 30% del consumo energético de una vivienda, según sus
+                características y hábitos de uso. Un termotanque solar permite
+                aprovechar la energía del sol para cubrir parte de esa demanda y
+                reducir el consumo de gas o electricidad. Ese porcentaje no
+                equivale al ahorro garantizado: el resultado depende del
+                consumo, la ubicación y el dimensionamiento del sistema.
               </p>
 
               <h2 className={styles.infoTitle}>
@@ -215,42 +238,36 @@ export const CalculadoraTermotanqueUI: React.FC = () => {
 
               <div className={styles.infoItem}>
                 <p className={styles.infoItemTitle}>
-                  Por Termosifón
+                  Termosifón no presurizable
                   <span className={styles.infoItemTag}>
                     Circulación natural
                   </span>
                 </p>
                 <p className={styles.infoText}>
-                  El tanque se ubica sobre los colectores y el agua circula sola
-                  por diferencia de densidad, sin necesidad de bombas ni
-                  electricidad. Es el sistema más simple y económico, ideal para
-                  viviendas.
+                  Se alimenta desde el tanque de reserva y funciona por
+                  gravedad, sin bomba presurizadora. El termotanque solar debe
+                  instalarse por debajo del tanque de reserva, respetando la
+                  diferencia de altura máxima indicada para el equipo —hasta 3
+                  metros en este caso—. Dentro del sistema, el agua caliente
+                  asciende y circula naturalmente. Es una alternativa sencilla
+                  para viviendas con instalación de agua por gravedad.
                 </p>
               </div>
 
               <div className={styles.infoItem}>
                 <p className={styles.infoItemTitle}>
-                  Por Circulación Forzada
-                  <span className={styles.infoItemTag}>Con bomba</span>
+                  Sistema presurizable
+                  <span className={styles.infoItemTag}>
+                    Placa plana o tubos heat pipe
+                  </span>
                 </p>
                 <p className={styles.infoText}>
-                  Una bomba y un controlador mueven el agua entre los colectores
-                  y el tanque, que puede ubicarse en cualquier lugar (incluso
-                  dentro de la casa). Ideal para instalaciones grandes o climas
-                  fríos.
-                </p>
-              </div>
-
-              <div className={styles.infoItem}>
-                <p className={styles.infoItemTitle}>
-                  Con Apoyo Auxiliar
-                  <span className={styles.infoItemTag}>Sistema mixto</span>
-                </p>
-                <p className={styles.infoText}>
-                  Combina los colectores solares con un calefón o termotanque
-                  convencional (a gas o eléctrico) como respaldo para días
-                  nublados o de bajo sol, garantizando agua caliente todo el
-                  año.
+                  Está diseñado para instalaciones con agua presurizada, por
+                  ejemplo, cuando la vivienda cuenta con una bomba
+                  presurizadora. Puede utilizar colectores de placa plana o
+                  tubos heat pipe. La elección entre ambas tecnologías depende
+                  de la calidad del agua y de las características de la
+                  instalación.
                 </p>
               </div>
             </div>
@@ -307,6 +324,7 @@ export const CalculadoraTermotanqueUI: React.FC = () => {
                         value={form.personas}
                         onChange={(e) => set("personas", e.target.value)}
                         inputMode="numeric"
+                        onWheel={(e) => e.currentTarget.blur()}
                       />
                       <span className={styles.suffix}>pers.</span>
                     </div>
@@ -328,6 +346,7 @@ export const CalculadoraTermotanqueUI: React.FC = () => {
                         value={form.litros}
                         onChange={(e) => set("litros", e.target.value)}
                         inputMode="numeric"
+                        onWheel={(e) => e.currentTarget.blur()}
                       />
                       <span className={styles.suffix}>L/día</span>
                     </div>
@@ -478,6 +497,11 @@ export const CalculadoraTermotanqueUI: React.FC = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   className={styles.waBtn}
+                  onClick={() =>
+                    track("Contact", {
+                      content_name: "Calculadora termotanque",
+                    })
+                  }
                 >
                   <svg
                     width="20"

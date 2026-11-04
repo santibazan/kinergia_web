@@ -1,20 +1,29 @@
 import { useState } from "react";
 import styles from "./CalculadoraElectrica.module.css";
+import { enviarLead, track } from "./leads";
 
-// ── Constantes técnicas (datos reales Argentina 2026) ──
-const PRECIO_KWH_ARS = 200; // $/kWh promedio
-const HORAS_SOL_PICO_BSAS = 6.5; // HSP promedio anual Buenos Aires
+// ── Constantes técnicas ──
+// Horas de sol pico, promedio anual, para el área de cobertura (Buenos Aires).
+// Define directo la cantidad de paneles: si en algún momento instalan en otra
+// zona, este es el número a cambiar. Valor de referencia, a validar con el
+// dato de medición real que maneje el ingeniero.
+const HORAS_SOL_PICO = 4.8; // horas de sol pico, promedio anual — Buenos Aires
 const EFICIENCIA_SISTEMA = 0.82; // pérdidas por temperatura, inversor, cableado
 const POTENCIA_PANEL_W = 615; // panel estándar monocristalino actual
 const PRECIO_WP_USD = 0.5; // precio instalado por Wp (USD, mercado ARG 2026)
-const TC = 1500; // tipo de cambio ARS/USD (referencia julio 2026)
+const TC = 1500; // tipo de cambio ARS/USD
 // const VIDA_UTIL_ANOS = 25;
 
-type Modo = "factura" | "kwh";
+// Rango plausible de costo efectivo ($/kWh) para detectar datos mal cargados.
+const COSTO_MIN_ARS = 50;
+const COSTO_MAX_ARS = 5000;
+
+const URL_GEN_DISTRIBUIDA =
+  "https://www.argentina.gob.ar/economia/energia/generacion-distribuida";
+
 type Tipo = "residencial" | "comercial" | "industrial";
 
 interface FormState {
-  modo: Modo;
   factura: string;
   kwh: string;
   tipo: Tipo;
@@ -24,8 +33,11 @@ interface FormState {
 
 interface Resultado {
   consumoKwh: number;
+  facturaArs: number;
+  costoEfectivoArsKwh: number;
   potenciaSistemaKw: number;
   cantidadPaneles: number;
+  coberturaPorc: number;
   ahorroMensualArs: number;
   ahorroAnualArs: number;
   inversionEstimadaUsd: number;
@@ -41,9 +53,26 @@ const TIPO_LABELS: Record<Tipo, string> = {
   industrial: "Industrial / Galpón",
 };
 
+// Porcentaje de la factura que el sistema llega a cubrir.
+//
+// Los paneles generan de día, pero no todos consumen de día. Una vivienda
+// tiene su pico a la noche, cuando ya no hay generación: el excedente del
+// mediodía se inyecta a la red y se compensa a un valor menor al de compra.
+// Un comercio o una industria consumen justo en el horario de generación,
+// así que aprovechan en el momento una porción mucho mayor.
+//
+// ⚠️ Valores de referencia. Deberían ajustarse con los perfiles de consumo
+//    reales de los clientes ya instalados.
+const COBERTURA_POR_TIPO: Record<Tipo, number> = {
+  residencial: 0.5,
+  comercial: 0.65,
+  industrial: 0.75,
+};
+
+const pesos = (n: number) => n.toLocaleString("es-AR", { maximumFractionDigits: 0 });
+
 export const CalculadoraElectricaUI: React.FC = () => {
   const [form, setForm] = useState<FormState>({
-    modo: "factura",
     factura: "",
     kwh: "",
     tipo: "residencial",
@@ -63,15 +92,25 @@ export const CalculadoraElectricaUI: React.FC = () => {
 
   const validate = (): boolean => {
     const e: Partial<Record<keyof FormState, string>> = {};
-    if (
-      form.modo === "factura" &&
-      (!form.factura || parseFloat(form.factura) <= 0)
-    )
-      e.factura = "Ingresá el monto de tu factura";
-    if (form.modo === "kwh" && (!form.kwh || parseFloat(form.kwh) <= 0))
-      e.kwh = "Ingresá tu consumo mensual en kWh";
+    const factura = parseFloat(form.factura);
+    const kwh = parseFloat(form.kwh);
+
+    if (!form.factura || !(factura > 0))
+      e.factura = "Ingresá el total de tu factura";
+    if (!form.kwh || !(kwh > 0))
+      e.kwh = "Ingresá los kWh consumidos en el mes";
+
+    // Si ambos están cargados, verificamos que la división dé algo razonable.
+    if (factura > 0 && kwh > 0) {
+      const costo = factura / kwh;
+      if (costo < COSTO_MIN_ARS || costo > COSTO_MAX_ARS) {
+        e.kwh = `Esos números dan $${pesos(costo)} por kWh. Revisá que la factura y los kWh sean del mismo período.`;
+      }
+    }
+
     if (!form.nombre.trim()) e.nombre = "Ingresá tu nombre";
     if (!form.whatsapp.trim()) e.whatsapp = "Ingresá tu WhatsApp";
+
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -81,27 +120,28 @@ export const CalculadoraElectricaUI: React.FC = () => {
     setLoading(true);
 
     setTimeout(() => {
-      // 1. Consumo mensual en kWh
-      const consumoKwh =
-        form.modo === "kwh"
-          ? parseFloat(form.kwh)
-          : parseFloat(form.factura) / PRECIO_KWH_ARS;
+      const consumoKwh = parseFloat(form.kwh);
+      const facturaArs = parseFloat(form.factura);
+
+      // 1. Costo efectivo: lo que realmente pagás por cada kWh, con cargos
+      //    fijos e impuestos incluidos. Suele ser muy superior a la tarifa.
+      const costoEfectivo = facturaArs / consumoKwh;
 
       // 2. Potencia del sistema necesaria (kWp)
-      // Energía diaria necesaria / (HSP × eficiencia)
       const energiaDiariaKwh = consumoKwh / 30;
       const potenciaSistemaKw =
-        energiaDiariaKwh / (HORAS_SOL_PICO_BSAS * EFICIENCIA_SISTEMA);
+        energiaDiariaKwh / (HORAS_SOL_PICO * EFICIENCIA_SISTEMA);
 
       // 3. Cantidad de paneles
       const cantidadPaneles = Math.ceil(
         (potenciaSistemaKw * 1000) / POTENCIA_PANEL_W,
       );
 
-      // 4. Ahorro mensual
-      const coberturaPorc = 0.5;
+      // 4. Ahorro mensual, valorizado al costo efectivo.
+      //    La cobertura depende del tipo de instalación: ver COBERTURA_POR_TIPO.
+      const cobertura = COBERTURA_POR_TIPO[form.tipo];
       const ahorroMensualArs = Math.round(
-        consumoKwh * coberturaPorc * PRECIO_KWH_ARS,
+        consumoKwh * cobertura * costoEfectivo,
       );
       const ahorroAnualArs = ahorroMensualArs * 12;
 
@@ -116,8 +156,11 @@ export const CalculadoraElectricaUI: React.FC = () => {
 
       setResult({
         consumoKwh: Math.round(consumoKwh),
+        facturaArs: Math.round(facturaArs),
+        costoEfectivoArsKwh: Math.round(costoEfectivo),
         potenciaSistemaKw: parseFloat(potenciaSistemaKw.toFixed(2)),
         cantidadPaneles,
+        coberturaPorc: Math.round(cobertura * 100),
         ahorroMensualArs,
         ahorroAnualArs,
         inversionEstimadaUsd: inversionUsd,
@@ -127,6 +170,25 @@ export const CalculadoraElectricaUI: React.FC = () => {
         whatsapp: form.whatsapp.trim(),
       });
 
+      // ── Captura del lead. Si falla, la persona igual ve su resultado ──
+      enviarLead({
+        calculadora: "electrica",
+        nombre: form.nombre.trim(),
+        whatsapp: form.whatsapp.trim(),
+        tipo_instalacion: TIPO_LABELS[form.tipo],
+        consumo: `${Math.round(consumoKwh)} kWh/mes · factura $${pesos(facturaArs)} · $${pesos(costoEfectivo)}/kWh`,
+        sistema: `${parseFloat(potenciaSistemaKw.toFixed(2))} kWp (${cantidadPaneles} paneles)`,
+        ahorro_mensual_ars: ahorroMensualArs,
+        inversion_usd: inversionUsd,
+      });
+
+      // Queda inerte hasta que se cargue el píxel de Meta en index.html
+      track("Lead", {
+        content_name: "Calculadora eléctrica",
+        value: inversionUsd,
+        currency: "USD",
+      });
+
       setLoading(false);
     }, 700);
   };
@@ -134,9 +196,10 @@ export const CalculadoraElectricaUI: React.FC = () => {
   const waMsg = result
     ? encodeURIComponent(
         `Hola! Soy ${result.nombre}. Usé la calculadora de Kinergia Solar y me dio estos resultados:\n\n` +
-          `• Consumo estimado: ${result.consumoKwh} kWh/mes\n` +
+          `• Consumo: ${result.consumoKwh} kWh/mes · factura $${pesos(result.facturaArs)}\n` +
+          `• Mi energía me cuesta $${pesos(result.costoEfectivoArsKwh)}/kWh\n` +
           `• Sistema recomendado: ${result.potenciaSistemaKw} kWp (${result.cantidadPaneles} paneles)\n` +
-          `• Ahorro estimado: $${result.ahorroMensualArs.toLocaleString("es-AR")}/mes\n` +
+          `• Ahorro estimado: $${pesos(result.ahorroMensualArs)}/mes\n` +
           `• Tipo: ${TIPO_LABELS[form.tipo]}\n\n` +
           `Quiero una cotización personalizada. Mi WhatsApp: ${result.whatsapp}`,
       )
@@ -145,7 +208,6 @@ export const CalculadoraElectricaUI: React.FC = () => {
   const resetear = () => {
     setResult(null);
     setForm({
-      modo: "factura",
       factura: "",
       kwh: "",
       tipo: "residencial",
@@ -168,43 +230,96 @@ export const CalculadoraElectricaUI: React.FC = () => {
               <span className={styles.accent}>ideal para vos</span>
             </h1>
             <p className={styles.desc}>
-              Ingresá tu consumo o el monto de tu factura y calculamos la
-              potencia del sistema, la cantidad de paneles y el ahorro real
-              estimado.
+              Con el total de tu factura y los kWh que consumiste, calculamos
+              cuánto te cuesta realmente la energía, la potencia del sistema que
+              necesitás y el ahorro estimado. Los dos datos están en la misma
+              factura.
             </p>
 
             <div className={styles.info}>
+              <h2 className={styles.infoTitle}>
+                ¿Por qué pedimos los dos datos?
+              </h2>
+              <p className={styles.infoText}>
+                La tarifa que figura en la factura no es lo que terminás
+                pagando por cada kWh. Al consumo se le suman cargos fijos,
+                impuestos y tasas, que se reparten sobre la energía que
+                usaste. Dividir el total facturado por los kWh consumidos da el
+                costo efectivo, que suele ser bastante más alto que la tarifa y
+                es el número real contra el que hay que comparar una inversión
+                solar.
+              </p>
+
               <h2 className={styles.infoTitle}>¿Qué es un sistema solar?</h2>
               <p className={styles.infoText}>
-                Un sistema solar transforma la energía del sol en electricidad
-                para alimentar hogares, comercios o industrias, reduciendo
-                costos, emisiones y dependencia de la red eléctrica de manera
-                segura y sustentable.
+                Un sistema solar fotovoltaico transforma la energía del sol en
+                electricidad para el autoconsumo de hogares, comercios e
+                industrias. Puede ayudar a reducir el consumo de la red
+                eléctrica, los costos de energía y las emisiones.
+              </p>
+              <p className={styles.infoText}>
+                La generación se produce durante las horas de sol. Por la noche,
+                el consumo se cubre con energía almacenada en baterías o con la
+                electricidad de la distribuidora. En los sistemas conectados a
+                la red, los excedentes pueden inyectarse bajo el régimen de
+                Usuario-Generador, previa autorización y habilitación. En
+                Argentina, este régimen está establecido por la Ley 27.424; en
+                la Provincia de Buenos Aires, también por la Ley provincial
+                15.325.
               </p>
 
               <h2 className={styles.infoTitle}>Tipos de sistemas solares</h2>
 
               <div className={styles.infoItem}>
                 <p className={styles.infoItemTitle}>
-                  On Grid
+                  On-grid
                   <span className={styles.infoItemTag}>Conectado a la red</span>
                 </p>
                 <p className={styles.infoText}>
                   Genera energía solar para reducir el consumo de la red
-                  eléctrica. Cuando la producción no alcanza, utiliza energía de
-                  la distribuidora. No funciona durante cortes de suministro.
+                  eléctrica. Cuando la producción solar no alcanza, utiliza
+                  energía de la distribuidora. Ante un corte de suministro, el
+                  sistema se detiene por seguridad y no brinda respaldo
+                  eléctrico.
                 </p>
+                <p className={styles.infoText}>
+                  Con la autorización y habilitación correspondientes, podés
+                  inscribirte como Usuario-Generador e inyectar a la red los
+                  excedentes de energía, que se registran y compensan según la
+                  normativa vigente.
+                </p>
+                <a
+                  href={URL_GEN_DISTRIBUIDA}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.infoSource}
+                >
+                  Argentina.gob.ar
+                  <svg
+                    width="11"
+                    height="11"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M7 17 17 7M17 7H8M17 7v9" />
+                  </svg>
+                </a>
               </div>
 
               <div className={styles.infoItem}>
                 <p className={styles.infoItemTitle}>
-                  Off Grid
+                  Off-grid
                   <span className={styles.infoItemTag}>Independiente</span>
                 </p>
                 <p className={styles.infoText}>
                   Funciona sin conexión a la red eléctrica. La energía generada
                   se almacena en baterías para utilizarla cuando no hay sol. Es
-                  ideal para lugares aislados o sin acceso al servicio
+                  una alternativa para lugares aislados o sin acceso al servicio
                   eléctrico.
                 </p>
               </div>
@@ -215,10 +330,17 @@ export const CalculadoraElectricaUI: React.FC = () => {
                   <span className={styles.infoItemTag}>Red y baterías</span>
                 </p>
                 <p className={styles.infoText}>
-                  Combina paneles solares, red eléctrica y almacenamiento en
-                  baterías. Permite ahorrar energía, aprovechar la generación
-                  solar durante la noche y mantener cargas esenciales
-                  funcionando ante cortes de suministro.
+                  Combina paneles solares, red eléctrica y baterías. Permite
+                  aprovechar la energía solar durante el día y utilizar la
+                  energía almacenada cuando no hay sol. Además, puede mantener
+                  cargas esenciales funcionando durante un corte, según el
+                  diseño y la capacidad del sistema.
+                </p>
+                <p className={styles.infoText}>
+                  Si se configura para inyectar excedentes a la red, puede
+                  tramitarse bajo el régimen de Usuario-Generador, sujeto a la
+                  autorización de la distribuidora y a los requisitos de
+                  conexión y habilitación correspondientes.
                 </p>
               </div>
             </div>
@@ -228,21 +350,7 @@ export const CalculadoraElectricaUI: React.FC = () => {
           <div className={styles.card}>
             {!result ? (
               <>
-                {/* Modo de entrada */}
-                <div className={styles.modeSwitch}>
-                  <button
-                    className={`${styles.modeBtn} ${form.modo === "factura" ? styles.modeBtnActive : ""}`}
-                    onClick={() => set("modo", "factura")}
-                  >
-                    Por factura ($)
-                  </button>
-                  <button
-                    className={`${styles.modeBtn} ${form.modo === "kwh" ? styles.modeBtnActive : ""}`}
-                    onClick={() => set("modo", "kwh")}
-                  >
-                    Por consumo (kWh)
-                  </button>
-                </div>
+                <p className={styles.cardTitle}>Datos de tu última factura</p>
 
                 {/* Tipo de instalación */}
                 <div className={styles.field}>
@@ -260,50 +368,49 @@ export const CalculadoraElectricaUI: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Input principal */}
-                {form.modo === "factura" ? (
-                  <div className={styles.field}>
-                    <label className={styles.label} htmlFor="c-factura">
-                      Monto de tu factura mensual de luz
-                    </label>
-                    <div className={styles.inputWrap}>
-                      <span className={styles.prefix}>$</span>
-                      <input
-                        id="c-factura"
-                        type="number"
-                        className={`${styles.input} ${styles.inputPrefixed} ${errors.factura ? styles.inputError : ""}`}
-                        placeholder="150.000"
-                        value={form.factura}
-                        onChange={(e) => set("factura", e.target.value)}
-                        inputMode="numeric"
-                      />
-                    </div>
-                    {errors.factura && (
-                      <span className={styles.error}>{errors.factura}</span>
-                    )}
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="c-factura">
+                    Total que pagaste
+                  </label>
+                  <div className={styles.inputWrap}>
+                    <span className={styles.prefix}>$</span>
+                    <input
+                      id="c-factura"
+                      type="number"
+                      className={`${styles.input} ${styles.inputPrefixed} ${errors.factura ? styles.inputError : ""}`}
+                      placeholder="75.000"
+                      value={form.factura}
+                      onChange={(e) => set("factura", e.target.value)}
+                      inputMode="numeric"
+                      onWheel={(e) => e.currentTarget.blur()}
+                    />
                   </div>
-                ) : (
-                  <div className={styles.field}>
-                    <label className={styles.label} htmlFor="c-kwh">
-                      Consumo mensual (lo encontrás en tu factura)
-                    </label>
-                    <div className={styles.inputWrap}>
-                      <input
-                        id="c-kwh"
-                        type="number"
-                        className={`${styles.input} ${styles.inputSuffixed} ${errors.kwh ? styles.inputError : ""}`}
-                        placeholder="400"
-                        value={form.kwh}
-                        onChange={(e) => set("kwh", e.target.value)}
-                        inputMode="numeric"
-                      />
-                      <span className={styles.suffix}>kWh</span>
-                    </div>
-                    {errors.kwh && (
-                      <span className={styles.error}>{errors.kwh}</span>
-                    )}
+                  {errors.factura && (
+                    <span className={styles.error}>{errors.factura}</span>
+                  )}
+                </div>
+
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="c-kwh">
+                    Consumo de ese mismo período
+                  </label>
+                  <div className={styles.inputWrap}>
+                    <input
+                      id="c-kwh"
+                      type="number"
+                      className={`${styles.input} ${styles.inputSuffixed} ${errors.kwh ? styles.inputError : ""}`}
+                      placeholder="159"
+                      value={form.kwh}
+                      onChange={(e) => set("kwh", e.target.value)}
+                      inputMode="numeric"
+                      onWheel={(e) => e.currentTarget.blur()}
+                    />
+                    <span className={styles.suffix}>kWh</span>
                   </div>
-                )}
+                  {errors.kwh && (
+                    <span className={styles.error}>{errors.kwh}</span>
+                  )}
+                </div>
 
                 <div className={styles.field}>
                   <label className={styles.label} htmlFor="c-nombre">
@@ -357,6 +464,23 @@ export const CalculadoraElectricaUI: React.FC = () => {
                   Tu sistema solar, {result.nombre}
                 </p>
 
+                {/* Costo efectivo: el dato que nadie mira en su factura */}
+                <div className={styles.costBox}>
+                  <p className={styles.costLabel}>
+                    Tu energía hoy te cuesta
+                  </p>
+                  <p className={styles.costVal}>
+                    ${pesos(result.costoEfectivoArsKwh)}
+                    <span className={styles.costUnit}> / kWh</span>
+                  </p>
+                  <p className={styles.costNote}>
+                    Surge de dividir tu factura de $
+                    {pesos(result.facturaArs)} por los {result.consumoKwh} kWh
+                    que consumiste. Incluye cargos fijos, impuestos y tasas, por
+                    eso es más alto que la tarifa que figura en el detalle.
+                  </p>
+                </div>
+
                 {/* Métricas principales */}
                 <div className={styles.metrics}>
                   <div className={styles.metric}>
@@ -384,33 +508,36 @@ export const CalculadoraElectricaUI: React.FC = () => {
                       Ahorro mensual estimado
                     </p>
                     <p className={styles.savingsAmount}>
-                      ${result.ahorroMensualArs.toLocaleString("es-AR")}
+                      ${pesos(result.ahorroMensualArs)}
                     </p>
                   </div>
                   <div className={styles.savingsDivider} />
                   <div className={styles.savingsItem}>
                     <p className={styles.savingsLabel}>Ahorro anual estimado</p>
                     <p className={styles.savingsAmount}>
-                      ${result.ahorroAnualArs.toLocaleString("es-AR")}
+                      ${pesos(result.ahorroAnualArs)}
                     </p>
                   </div>
                 </div>
+
+                <p className={styles.savingsNote}>
+                  Calculado sobre el {result.coberturaPorc}% de tu factura, que
+                  es lo que una instalación {TIPO_LABELS[form.tipo].toLowerCase()}{" "}
+                  suele aprovechar en el momento en que los paneles generan. El
+                  resto se inyecta a la red y se compensa a un valor menor.
+                </p>
 
                 {/* Inversión */}
                 <div className={styles.investBox}>
                   <div className={styles.investRow}>
                     <span>Inversión estimada</span>
                     <strong>
-                      USD {result.inversionEstimadaUsd.toLocaleString("es-AR")}
+                      USD {pesos(result.inversionEstimadaUsd)}
                     </strong>
                   </div>
                   {/* <div className={styles.investRow}>
                     <span>Tiempo de recupero</span>
                     <strong>{result.paybackAnios} años</strong>
-                  </div>
-                  <div className={styles.investRow}>
-                    <span>Vida útil del sistema</span>
-                    <strong>{VIDA_UTIL_ANOS} años</strong>
                   </div> */}
                 </div>
 
@@ -421,9 +548,9 @@ export const CalculadoraElectricaUI: React.FC = () => {
                   </p>
                   <p className={styles.pitchText}>
                     Esta es la inversión necesaria para producir tu propia
-                    energía. El proyecto puede recuperarse en aproximadamente 4
-                    a 5 años y, a partir de allí, brindarte más de 20 años de
-                    ahorro.
+                    energía. El ahorro estimado corresponde a la parte del
+                    consumo que cubre el sistema; los cargos fijos del servicio
+                    se siguen abonando aunque generes tu propia electricidad.
                   </p>
                   <p className={styles.pitchText}>
                     Y si tenés un auto eléctrico, el beneficio se potencia:
@@ -440,6 +567,9 @@ export const CalculadoraElectricaUI: React.FC = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   className={styles.waBtn}
+                  onClick={() =>
+                    track("Contact", { content_name: "Calculadora eléctrica" })
+                  }
                 >
                   <svg
                     width="20"

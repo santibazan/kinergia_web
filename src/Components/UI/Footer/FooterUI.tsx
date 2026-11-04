@@ -48,13 +48,13 @@ const FooterUI: React.FC = () => {
           <h4 className={styles.columnTitle}>Contacto</h4>
           <ul className={styles.linkList}>
             <li>
-              <a href="mailto:contacto@kinergia.com" className={styles.link}>
+              <a href="mailto:contacto@kinergiasas.com" className={styles.link}>
                 contacto@kinergia.com
               </a>
             </li>
             <li>
-              <a href="tel:+541100000000" className={styles.link}>
-                +54 11 0000-0000
+              <a href="tel:+541126314831" className={styles.link}>
+                +54 11 2631-4831
               </a>
             </li>
           </ul>

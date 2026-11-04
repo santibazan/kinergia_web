@@ -30,6 +30,11 @@ const NavbarUI: React.FC = () => {
         <ul className={styles.navLinks}>
 
           <li>
+            <Link to="/calculadoras" className={styles.navLink}>
+              Calculadoras
+            </Link>
+          </li>
+          <li>
             <Link to="/productos" className={styles.navLink}>
               Productos
             </Link>
@@ -97,6 +102,15 @@ const NavbarUI: React.FC = () => {
         className={`${styles.mobileMenu} ${isOpen ? styles.mobileMenuOpen : ""}`}
       >
         <ul className={styles.mobileNavLinks}>
+          <li>
+            <Link
+              to="/calculadoras"
+              className={styles.mobileNavLink}
+              onClick={closeMenu}
+            >
+              Calculadoras
+            </Link>
+          </li>
           <li>
             <Link
               to="/productos"

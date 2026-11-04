@@ -1,6 +1,3 @@
-/* ── Fuentes ── */
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700&family=Barlow:wght@300;400;500&display=swap');
-
 .section {
   font-family: 'Barlow', sans-serif;
   max-width: 1100px;
@@ -105,7 +102,7 @@
   right: 0;
   bottom: 0;
   width: 45%;
-  background: linear-gradient(135deg, #d97706 0%, #1a3a1a 65%);
+  background: linear-gradient(135deg, #fbbf24 0%, #1a3a1a 65%);
   opacity: 0.3;
   clip-path: polygon(30% 0, 100% 0, 100% 100%, 0% 100%);
   pointer-events: none;
@@ -204,8 +201,65 @@
 
 .loopSvg {
   width: 100%;
-  max-width: 420px;
+  max-width: 460px;
   height: auto;
+  /* El texto del SVG no hereda la fuente del contenedor por sí solo. */
+  font-family: 'Barlow', sans-serif;
+}
+
+/* Versión accesible / mobile del ciclo. En desktop queda oculta a la vista
+   pero disponible para lectores de pantalla; en mobile reemplaza al SVG,
+   que a 300px de ancho resulta ilegible. */
+.loopList {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+  list-style: none;
+}
+
+.loopStep {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+
+.loopStepNum {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #16a34a;
+  color: #16a34a;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.loopStepTitle {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #111827;
+  margin: 3px 0 0;
+}
+
+.loopStepDesc {
+  font-size: 0.82rem;
+  color: #4b5563;
+  line-height: 1.55;
+  margin: 2px 0 0;
 }
 
 /* ─────────────────────────────────────
@@ -429,6 +483,18 @@
   color: #b8d4b8;
 }
 
+.ctaLink {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(184, 212, 184, 0.4);
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.ctaLink:hover {
+  color: #ffffff;
+  border-color: #ffffff;
+}
+
 .ctaBtn {
   display: inline-flex;
   align-items: center;
@@ -453,100 +519,6 @@
   opacity: 0.85;
 }
 
-/* ─────────────────────────────────────
-   CALCULADORAS
-───────────────────────────────────── */
-.calcGrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.25rem;
-  margin-bottom: 2.5rem;
-}
-
-.calcCard {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.6rem;
-  background: #ffffff;
-  border: 0.5px solid #e5e7eb;
-  border-top: 3px solid #16a34a;
-  border-radius: 12px;
-  padding: 1.75rem;
-  text-decoration: none;
-  transition: box-shadow 0.2s ease, transform 0.2s ease;
-  box-sizing: border-box;
-}
-
-.calcCard:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 24px rgba(22, 163, 74, 0.14);
-}
-
-.calcCardSolar {
-  border-top-color: #d97706;
-}
-
-.calcCardSolar:hover {
-  box-shadow: 0 6px 24px rgba(217, 119, 6, 0.16);
-}
-
-.calcIcon {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: #f0fdf4;
-  color: #16a34a;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.calcCardSolar .calcIcon {
-  background: #fffbeb;
-  color: #d97706;
-}
-
-.calcTitle {
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: #111827;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin: 0;
-}
-
-.calcDesc {
-  font-size: 0.85rem;
-  color: #6b7280;
-  line-height: 1.65;
-  margin: 0;
-  flex-grow: 1;
-}
-
-.calcCta {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: #16a34a;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-top: 0.5rem;
-  transition: gap 0.2s ease;
-}
-
-.calcCardSolar .calcCta {
-  color: #d97706;
-}
-
-.calcCard:hover .calcCta {
-  gap: 12px;
-}
 
 /* ─────────────────────────────────────
    RESPONSIVE
@@ -572,8 +544,24 @@
     padding: 1.5rem 1rem;
   }
 
+  .loopWrapper {
+    align-items: stretch;
+  }
+
   .loopSvg {
-    max-width: 300px;
+    display: none;
+  }
+
+  .loopList {
+    position: static;
+    width: 100%;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
   }
 
   .valueBox {
@@ -588,10 +576,6 @@
 
   .services {
     grid-template-columns: 1fr 1fr;
-  }
-
-  .calcGrid {
-    grid-template-columns: 1fr;
   }
 }
 

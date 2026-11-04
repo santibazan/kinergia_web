@@ -1,7 +1,5 @@
-import React from "react";
+import { Link } from "react-router";
 import styles from "./Solar.module.css";
-import { Link } from "react-router-dom";
-
 
 const SERVICES = [
   {
@@ -88,9 +86,16 @@ const VALUE_PROPS = [
   "Reducción de huella de carbono",
 ];
 
-// Posiciones de los 5 nodos en círculo (r=110, centro 220,188)
-// ángulos: -90°, -90°+72°, -90°+144°, -90°+216°, -90°+288°
-const CX = 220,
+const EMAIL = "aldo.sarelli@kinergiasas.com";
+const TEL = "+5491126314831";
+const TEL_VISIBLE = "+54 11 2631-4831";
+
+/* ─────────────────────────────────────────────────────────────
+   Geometría del ciclo (5 nodos en círculo)
+   viewBox 520 x 356 — el ancho extra respecto del círculo es
+   para que las etiquetas laterales entren sin recortarse.
+   ───────────────────────────────────────────────────────────── */
+const CX = 260,
   CY = 188,
   R = 110;
 const ang = (i: number) => (i / 5) * 2 * Math.PI - Math.PI / 2;
@@ -98,22 +103,30 @@ const nx = (i: number) => CX + R * Math.cos(ang(i));
 const ny = (i: number) => CY + R * Math.sin(ang(i));
 
 const STEPS = [
-  { title: "Medir", label: ["Medir:", "en qué gastamos", "la energía"] },
+  {
+    title: "Medir",
+    desc: "En qué gastamos la energía",
+    lines: ["Medir:", "en qué gastamos", "la energía"],
+  },
   {
     title: "Identificar",
-    label: ["Identificar pérdidas:", "y saber cuánto", "nos cuesta"],
+    desc: "Las pérdidas y cuánto nos cuestan",
+    lines: ["Identificar:", "pérdidas y cuánto", "nos cuestan"],
   },
   {
     title: "Optimizar",
-    label: ["Optimizar:", "evaluar reducción", "de consumo"],
+    desc: "Evaluar la reducción de consumo",
+    lines: ["Optimizar:", "evaluar reducción", "de consumo"],
   },
   {
     title: "Transformar",
-    label: ["Transformar:", "integrar energías", "renovables"],
+    desc: "Integrar energías renovables",
+    lines: ["Transformar:", "integrar energías", "renovables"],
   },
   {
     title: "Resultado",
-    label: ["Resultado:", "menor consumo", "y sustentabilidad"],
+    desc: "Menor consumo y sustentabilidad",
+    lines: ["Resultado:", "menor consumo", "y sustentabilidad"],
   },
 ];
 
@@ -123,10 +136,52 @@ const arcPath = (i: number) => {
   return `M${CX + R * Math.cos(a0)},${CY + R * Math.sin(a0)} A${R},${R},0,0,1,${CX + R * Math.cos(a1)},${CY + R * Math.sin(a1)}`;
 };
 
-export const SolarUI: React.FC = () => {
+// Los nodos de los costados necesitan que el texto se ancle hacia afuera,
+// si no las etiquetas largas se montan sobre el círculo.
+const labelAnchor = (i: number): "start" | "middle" | "end" => {
+  const c = Math.cos(ang(i));
+  if (Math.abs(c) <= 0.8) return "middle";
+  return c > 0 ? "start" : "end";
+};
+
+const labelX = (i: number) => {
+  const c = Math.cos(ang(i));
+  const lr = Math.abs(c) > 0.8 ? R + 30 : R + 52;
+  return CX + lr * c;
+};
+
+const labelY = (i: number) => CY + (R + 52) * Math.sin(ang(i));
+
+export const SolarUI = () => {
   return (
     <section className={styles.section}>
-      {/* ── 1. Misión y Visión ── */}
+      {/* ── 1. Hero ── */}
+      <div className={styles.hero}>
+        <p className={styles.heroTag}>Kinergia · Solar</p>
+        <h1 className={styles.heroTitle}>
+          Ingeniería y Tecnología
+          <br />
+          Energética para un
+          <br />
+          Futuro Sustentable
+        </h1>
+        <p className={styles.heroBody}>
+          Somos una empresa de ingeniería especializada en eficiencia energética
+          y energías renovables. Optimizamos el uso de la energía en viviendas,
+          comercios e industrias, reduciendo costos y emisiones.
+        </p>
+        <p className={styles.heroBody}>
+          La transición energética ya está en marcha. El costo de la energía
+          convencional tiende a aumentar, mientras que las tecnologías
+          renovables reducen su costo año a año.
+        </p>
+        <div className={styles.heroBadge}>
+          <span className={styles.heroDot} />
+          Soluciones eficientes para un futuro sustentable
+        </div>
+      </div>
+
+      {/* ── 2. Misión y Visión ── */}
       <div className={styles.mvSection}>
         <div className={styles.mvCard}>
           <div className={styles.mvCardIcon}>
@@ -146,7 +201,7 @@ export const SolarUI: React.FC = () => {
             </svg>
           </div>
           <div className={styles.mvCardBody}>
-            <h3 className={styles.mvCardTitle}>Misión</h3>
+            <h2 className={styles.mvCardTitle}>Misión</h2>
             <span className={styles.mvCardDash} aria-hidden="true" />
             <p className={styles.mvCardText}>
               Diseñar e implementar soluciones energéticas eficientes para
@@ -173,7 +228,7 @@ export const SolarUI: React.FC = () => {
             </svg>
           </div>
           <div className={styles.mvCardBody}>
-            <h3 className={styles.mvCardTitle}>Visión</h3>
+            <h2 className={styles.mvCardTitle}>Visión</h2>
             <span className={styles.mvCardDash} aria-hidden="true" />
             <p className={styles.mvCardText}>
               Ser referente en ingeniería y tecnología energética, acompañando
@@ -184,46 +239,19 @@ export const SolarUI: React.FC = () => {
         </div>
       </div>
 
-      {/* ── 2. Hero ── */}
-      <div className={styles.hero}>
-        <p className={styles.heroTag}>Kinergia · Solar</p>
-        <h1 className={styles.heroTitle}>
-          Ingeniería y Tecnología
-          <br />
-          Energética para un
-          <br />
-          Futuro Sustentable
-        </h1>
-        <p className={styles.heroBody}>
-          Somos una empresa de ingeniería especializada en eficiencia energética
-          y energías renovables. Optimizamos el uso de la energía en viviendas,
-          comercios e industrias, reduciendo costos y emisiones.
-        </p>
-        <p className={styles.heroBody}>
-          La transición energética ya está en marcha. El costo de la energía
-          convencional tiende a aumentar, mientras que las tecnologías
-          renovables reducen su costo año a año.
-        </p>
-        <div className={styles.heroBadge}>
-          <span className={styles.heroDot} />
-          Soluciones eficientes para un futuro sustentable
-        </div>
-      </div>
-
       {/* ── 3. Nuestro enfoque ── */}
-      <p id="enfoque" className={styles.sectionLabel}>
+      <h2 id="enfoque" className={styles.sectionLabel}>
         Nuestro enfoque
-      </p>
+      </h2>
       <p className={styles.enfoqueMotto}>
-        "Lo que no medimos no lo gestionamos"
+        «Lo que no medimos no lo gestionamos»
       </p>
 
       <div className={styles.loopWrapper}>
-        <svg
-          viewBox="0 0 440 400"
-          className={styles.loopSvg}
-          aria-label="Ciclo continuo de mejora energética"
-        >
+        {/* El diagrama es decorativo para lectores de pantalla: el texto
+            dentro de un SVG no es navegable. El contenido accesible es la
+            lista de abajo, que además reemplaza al diagrama en mobile. */}
+        <svg viewBox="0 0 520 356" className={styles.loopSvg} aria-hidden="true">
           <defs>
             <marker
               id="arr"
@@ -260,9 +288,9 @@ export const SolarUI: React.FC = () => {
             />
           ))}
 
-          {/* Nodos */}
+          {/* Nodos: sólo el número. El título va en la etiqueta de afuera. */}
           {STEPS.map((s, i) => (
-            <g key={i}>
+            <g key={s.title}>
               <circle
                 cx={nx(i)}
                 cy={ny(i)}
@@ -273,67 +301,59 @@ export const SolarUI: React.FC = () => {
               />
               <text
                 x={nx(i)}
-                y={ny(i) - 3}
+                y={ny(i) + 6}
                 textAnchor="middle"
-                fontSize="14"
+                fontSize="17"
                 fontWeight="700"
                 fill="#16a34a"
-                fontFamily="sans-serif"
               >
                 {i + 1}
-              </text>
-              <text
-                x={nx(i)}
-                y={ny(i) + 10}
-                textAnchor="middle"
-                fontSize="8"
-                fill="#16a34a"
-                fontFamily="sans-serif"
-              >
-                {s.title}
               </text>
             </g>
           ))}
 
           {/* Etiquetas alrededor */}
-          {STEPS.map((s, i) => {
-            const lr = R + 56;
-            const lx = CX + lr * Math.cos(ang(i));
-            const ly = CY + lr * Math.sin(ang(i));
-            return s.label.map((line, j) => (
+          {STEPS.map((s, i) =>
+            s.lines.map((line, j) => (
               <text
-                key={`${i}-${j}`}
-                x={lx}
-                y={ly + (j - 0.5) * 14}
-                textAnchor="middle"
-                fontSize={j === 0 ? "11" : "10"}
+                key={`${s.title}-${j}`}
+                x={labelX(i)}
+                y={labelY(i) + (j - 0.5) * 14}
+                textAnchor={labelAnchor(i)}
+                fontSize={j === 0 ? "13" : "11.5"}
                 fontWeight={j === 0 ? "600" : "400"}
                 fill={j === 0 ? "#374151" : "#6b7280"}
-                fontFamily="sans-serif"
               >
                 {line}
               </text>
-            ));
-          })}
+            )),
+          )}
 
           {/* Ícono central */}
-          <text
-            x={CX}
-            y={CY + 10}
-            textAnchor="middle"
-            fontSize="30"
-            fill="#bbf7d0"
-            fontFamily="sans-serif"
-          >
+          <text x={CX} y={CY + 10} textAnchor="middle" fontSize="30" fill="#bbf7d0">
             ↺
           </text>
         </svg>
+
+        <ol className={styles.loopList}>
+          {STEPS.map((s, i) => (
+            <li key={s.title} className={styles.loopStep}>
+              <span className={styles.loopStepNum} aria-hidden="true">
+                {i + 1}
+              </span>
+              <div>
+                <p className={styles.loopStepTitle}>{s.title}</p>
+                <p className={styles.loopStepDesc}>{s.desc}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
       </div>
 
       {/* ── 4. Servicios ── */}
-      <p id="servicios" className={styles.sectionLabel}>
+      <h2 id="servicios" className={styles.sectionLabel}>
         Servicios
-      </p>
+      </h2>
       <div className={styles.services}>
         {SERVICES.map((s) => (
           <div key={s.name} className={styles.serviceCard}>
@@ -372,7 +392,6 @@ export const SolarUI: React.FC = () => {
               target="_blank"
               rel="noopener noreferrer"
               className={styles.linkedinLink}
-              aria-label="LinkedIn de Aldo Sarelli"
             >
               <svg
                 width="15"
@@ -383,7 +402,7 @@ export const SolarUI: React.FC = () => {
               >
                 <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
               </svg>
-              Ver CV
+              Perfil de LinkedIn
             </a>
           </div>
           <p className={styles.profileRole}>Ingeniero en Petróleo</p>
@@ -393,88 +412,6 @@ export const SolarUI: React.FC = () => {
           </p>
         </div>
       </div>
-      {/* ── 7. Calculadoras ── */}
-      <p id="calculadora" className={styles.sectionLabel}>
-        Calculadoras
-      </p>
-      <div className={styles.calcGrid}>
-        <Link to="/calculadora-electrica" className={styles.calcCard}>
-          <span className={styles.calcIcon}>
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <polygon points="13 2 3 14 10 14 9 22 19 10 12 10 13 2" />
-            </svg>
-          </span>
-          <h3 className={styles.calcTitle}>Calculadora Eléctrica</h3>
-          <p className={styles.calcDesc}>
-            Dimensioná tu sistema de paneles solares y estimá cuánto podés
-            ahorrar en tu factura de luz.
-          </p>
-          <span className={styles.calcCta}>
-            Ir a la calculadora
-            <svg
-              width="15"
-              height="15"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
-          </span>
-        </Link>
-
-        <Link
-          to="/calculadora-termotanque"
-          className={`${styles.calcCard} ${styles.calcCardSolar}`}
-        >
-          <span className={styles.calcIcon}>
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
-            </svg>
-          </span>
-          <h3 className={styles.calcTitle}>Calculadora Solar</h3>
-          <p className={styles.calcDesc}>
-            Dimensioná tu termotanque solar y estimá el ahorro en gas para el
-            agua caliente de tu hogar.
-          </p>
-          <span className={styles.calcCta}>
-            Ir a la calculadora
-            <svg
-              width="15"
-              height="15"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
-          </span>
-        </Link>
-      </div>
 
       {/* ── 7. CTA ── */}
       <div className={styles.cta}>
@@ -483,12 +420,18 @@ export const SolarUI: React.FC = () => {
             ¿Querés optimizar tu consumo energético?
           </strong>
           <span className={styles.ctaContact}>
-            aldo.sarelli@kinergiasas.com · +54 11 2631-4831
+            <a href={`mailto:${EMAIL}`} className={styles.ctaLink}>
+              {EMAIL}
+            </a>
+            {" · "}
+            <a href={`tel:${TEL}`} className={styles.ctaLink}>
+              {TEL_VISIBLE}
+            </a>
           </span>
         </div>
-        <a href="/contacto" className={styles.ctaBtn}>
+        <Link to="/contacto" className={styles.ctaBtn}>
           Contactanos
-        </a>
+        </Link>
       </div>
     </section>
   );

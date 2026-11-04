@@ -421,17 +421,83 @@
 }
 
 .resetBtn:hover { color: #64748b; }
+.infoSource {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  margin-top: 2px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #4ade80;
+  text-decoration: none;
+  transition: opacity 0.2s ease;
+}
+
+.infoSource:hover {
+  opacity: 0.75;
+  text-decoration: underline;
+}
+/* ── Costo efectivo ── */
+.costBox {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #16a34a;
+  border-radius: 8px;
+  padding: 0.9rem 1rem;
+}
+
+.costLabel {
+  font-size: 0.7rem;
+  color: #6b7280;
+  margin: 0 0 3px;
+}
+
+.costVal {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+  line-height: 1;
+}
+
+.costUnit {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.costNote {
+  font-size: 0.7rem;
+  color: #6b7280;
+  line-height: 1.55;
+  margin: 8px 0 0;
+}
+.savingsNote {
+  font-size: 0.7rem;
+  color: #6b7280;
+  line-height: 1.55;
+  margin: -4px 0 0;
+  text-align: center;
+}
 
 /* ── Responsive ── */
 @media (max-width: 768px) {
   .page { padding: 1.5rem 1rem; }
   .inner { grid-template-columns: 1fr; }
-  .left { padding: 2rem 1.5rem 1rem; }
-  .card {
-    margin: 0 1rem 1rem;
-    padding: 1.25rem;
-    position: static;
-  }
+
+  /* .left deja de generar su propia caja: sus hijos pasan a ser celdas
+     directas del grid. Eso nos deja intercalar el formulario entre el
+     título y el bloque informativo, sin tocar el JSX. */
+  .left { display: contents; }
+
+  .eyebrow { order: 1; padding: 2rem 1.5rem 0; }
+  .title   { order: 2; padding: 0 1.5rem; }
+  .desc    { order: 3; padding: 0 1.5rem; margin: 0; }
+  .card    { order: 4; margin: 1.5rem 1rem; padding: 1.25rem; position: static; }
+  .info    { order: 5; padding: 1.5rem 1.5rem 2rem; }
+
   .metrics { grid-template-columns: repeat(3, 1fr); }
   .savingsBox { grid-template-columns: 1fr auto 1fr; }
 }

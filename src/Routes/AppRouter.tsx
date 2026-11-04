@@ -9,6 +9,8 @@ import { SolarScreen } from "../Components/Screens/Solar/SolarScreen";
 import { ProductosScreen } from "../Components/Screens/Productos/ProductosScreen";
 import { CalculadoraElectricaScreen } from "../Components/Screens/Solar/CalculadoraElectricaScreen";
 import { CalculadoraSolarScreen } from "../Components/Screens/Solar/CalculadoraSolarScreen";
+import { CalculadorasScreen } from "../Components/Screens/Calculadora/CalculadorasScreen";
+
 
 export const AppRouter = () => {
   return (
@@ -19,6 +21,7 @@ export const AppRouter = () => {
       <Route path="/servicios/oilgas" element={<OilGasScreen />} />
       <Route path="/servicios/solar" element={<SolarScreen />} />
       <Route path="/productos" element={<ProductosScreen />} />
+      <Route path="/calculadoras" element={<CalculadorasScreen />} />
       <Route path="/calculadora-electrica" element={<CalculadoraElectricaScreen />} />
       <Route path="/calculadora-termotanque" element={<CalculadoraSolarScreen />} />
     </Routes>

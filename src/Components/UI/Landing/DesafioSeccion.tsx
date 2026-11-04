@@ -48,7 +48,7 @@ const DESAFIOS = [
   },
 ];
 
-export const DesafioSection = () => {
+export const DesafioSeccion = () => {
   const headerRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
   const bannerRef = useRef<HTMLDivElement>(null);
