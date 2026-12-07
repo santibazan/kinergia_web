@@ -11,6 +11,40 @@
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300..700&display=swap" rel="stylesheet">
 
+  <!-- ──────────────────────────────────────────────────────────────
+       Píxel de Meta (en el panel de Meta aparece como "conjunto de datos")
+
+       ⬇️ PEGAR ACÁ EL ID que te pase Aldo: un número de ~15-16 dígitos.
+          Mientras diga PEGAR_ID_AQUI el píxel NO se carga y el sitio
+          funciona igual. Es a propósito: así no se mandan eventos a un
+          ID inexistente ni se llena la consola de errores.
+
+       Los eventos Lead y Contact ya están cableados en las calculadoras
+       (ver track() en src/Components/UI/Calculadora/leads.ts); empiezan
+       a registrar solos en cuanto este ID sea real.
+       ────────────────────────────────────────────────────────────── -->
+  <script>
+    window.KINERGIA_PIXEL_ID = "1410644757882473";
+  </script>
+  <script>
+    (function (f, b, e, v) {
+      var id = window.KINERGIA_PIXEL_ID;
+      if (!id || id === "PEGAR_ID_AQUI") return;
+      var n, t, s;
+      if (f.fbq) return;
+      n = f.fbq = function () {
+        n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+      };
+      if (!f._fbq) f._fbq = n;
+      n.push = n; n.loaded = !0; n.version = "2.0"; n.queue = [];
+      t = b.createElement(e); t.async = !0; t.src = v;
+      s = b.getElementsByTagName(e)[0];
+      s.parentNode.insertBefore(t, s);
+      fbq("init", id);
+      fbq("track", "PageView");
+    })(window, document, "script", "https://connect.facebook.net/en_US/fbevents.js");
+  </script>
+
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>kinergia</title>
 </head>
