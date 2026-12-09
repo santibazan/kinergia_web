@@ -29,6 +29,7 @@ interface FormState {
   tipo: Tipo;
   nombre: string;
   whatsapp: string;
+  email: string;
 }
 
 interface Resultado {
@@ -78,6 +79,7 @@ export const CalculadoraElectricaUI: React.FC = () => {
     tipo: "residencial",
     nombre: "",
     whatsapp: "",
+    email: "",
   });
   const [errors, setErrors] = useState<
     Partial<Record<keyof FormState, string>>
@@ -110,6 +112,8 @@ export const CalculadoraElectricaUI: React.FC = () => {
 
     if (!form.nombre.trim()) e.nombre = "Ingresá tu nombre";
     if (!form.whatsapp.trim()) e.whatsapp = "Ingresá tu WhatsApp";
+    if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()))
+      e.email = "Ingresá un email válido";
 
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -175,6 +179,7 @@ export const CalculadoraElectricaUI: React.FC = () => {
         calculadora: "electrica",
         nombre: form.nombre.trim(),
         whatsapp: form.whatsapp.trim(),
+        email: form.email.trim() || undefined,
         tipo_instalacion: TIPO_LABELS[form.tipo],
         consumo: `${Math.round(consumoKwh)} kWh/mes · factura $${pesos(facturaArs)} · $${pesos(costoEfectivo)}/kWh`,
         sistema: `${parseFloat(potenciaSistemaKw.toFixed(2))} kWp (${cantidadPaneles} paneles)`,
@@ -213,6 +218,7 @@ export const CalculadoraElectricaUI: React.FC = () => {
       tipo: "residencial",
       nombre: "",
       whatsapp: "",
+      email: "",
     });
     setErrors({});
   };
@@ -443,6 +449,23 @@ export const CalculadoraElectricaUI: React.FC = () => {
                   />
                   {errors.whatsapp && (
                     <span className={styles.error}>{errors.whatsapp}</span>
+                  )}
+                </div>
+
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="c-email">
+                    Email (opcional)
+                  </label>
+                  <input
+                    id="c-email"
+                    type="email"
+                    className={`${styles.input} ${errors.email ? styles.inputError : ""}`}
+                    placeholder="tu@email.com"
+                    value={form.email}
+                    onChange={(e) => set("email", e.target.value)}
+                  />
+                  {errors.email && (
+                    <span className={styles.error}>{errors.email}</span>
                   )}
                 </div>
 

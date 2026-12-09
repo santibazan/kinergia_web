@@ -43,6 +43,7 @@ export interface DatosLead {
   calculadora: TipoCalculadora;
   nombre: string;
   whatsapp: string;
+  email?: string;
   tipo_instalacion: string;
   consumo?: string;
   sistema?: string;
