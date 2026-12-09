@@ -59,7 +59,7 @@ export const LandingUI = () => {
         <div className={styles.heroContent}>
           <p className={styles.heroEyebrow}>Kinergia</p>
           <h1 className={styles.heroTitle}>
-            Ingeniería y Tecnología
+            Ingeniería y Tecnologías
             <br />
             Energéticas
           </h1>
