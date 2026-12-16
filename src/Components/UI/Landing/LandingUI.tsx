@@ -57,15 +57,27 @@ export const LandingUI = () => {
       {/* ── Hero ── */}
       <section className={styles.hero}>
         <div className={styles.heroContent}>
-          <p className={styles.heroEyebrow}>Kinergia</p>
+          <p className={styles.heroEyebrow}>
+            Kinergia · Ingeniería y tecnologías energéticas
+          </p>
           <h1 className={styles.heroTitle}>
-            Ingeniería y Tecnologías
+            Bajá tu factura de luz
             <br />
-            Energéticas
+            con energía solar
           </h1>
           <p className={styles.heroSubtitle}>
-            Soluciones eficientes para un futuro sustentable
+            Diseñamos e instalamos sistemas solares para hogares, comercios e
+            industrias. Calculá gratis cuánto podés ahorrar, sin compromiso.
           </p>
+          <div className={styles.heroCtas}>
+            <Link to="/calculadoras" className={styles.heroCtaPrimario}>
+              Calcular mi ahorro gratis
+              {FLECHA_CTA}
+            </Link>
+            <Link to="/productos" className={styles.heroCtaSecundario}>
+              Ver instalaciones realizadas
+            </Link>
+          </div>
         </div>
 
         <div className={styles.unitsRow}>

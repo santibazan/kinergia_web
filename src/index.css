@@ -1,6 +1,6 @@
 body {
   margin: 0; 
-  font-family: "Quicksand";
+  font-family: "Barlow", sans-serif;
 }
 html {
   scroll-behavior: smooth;

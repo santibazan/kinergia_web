@@ -1,7 +1,8 @@
 .boton {
   position: fixed;
-  right: 1.5rem;
-  bottom: 1.5rem;
+  right: calc(1.5rem + 5px);
+  /* Encima del botón de WhatsApp (56px + 1.5rem + separación) */
+  bottom: calc(1.5rem + 68px);
   z-index: 50;
 
   width: 46px;
@@ -51,8 +52,8 @@
 
 @media (max-width: 768px) {
   .boton {
-    right: 1rem;
-    bottom: 1rem;
+    right: calc(1rem + 7px);
+    bottom: calc(1rem + 66px);
     width: 42px;
     height: 42px;
   }

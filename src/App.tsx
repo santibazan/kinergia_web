@@ -3,6 +3,7 @@ import { ReactLenis } from "lenis/react";
 import { AppRouter } from "./Routes/AppRouter";
 import ScrollToTop from "./Components/UI/Scroll/ScrollToTop";
 import BotonSubir from "./Components/UI/Scroll/BotonSubir";
+import BotonWhatsApp from "./Components/UI/WhatsApp/BotonWhatsApp";
 import { capturarAtribucion } from "./Components/UI/Calculadora/leads";
 
 // ── Ajustes del scroll ──
@@ -51,6 +52,7 @@ function App() {
       <ScrollToTop />
       <AppRouter />
       <BotonSubir />
+      <BotonWhatsApp />
     </>
   );
 
