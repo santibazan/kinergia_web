@@ -10,7 +10,7 @@ const RAZON_SOCIAL = "Kinergia S.A.S.";
 const CUIT = "COMPLETAR — CUIT";
 const DOMICILIO = "COMPLETAR — domicilio legal";
 const EMAIL = "contacto@kinergiasas.com";
-const ULTIMA_ACTUALIZACION = "9 de diciembre de 2026";
+const ULTIMA_ACTUALIZACION = "16 de diciembre de 2026";
 
 export const PoliticaPrivacidadUI = () => {
   return (
@@ -63,6 +63,16 @@ export const PoliticaPrivacidadUI = () => {
               factura
             </li>
           </ul>
+          <p>
+            Si elegís subir una <strong>foto o PDF de tu factura de luz</strong>{" "}
+            para que la calculadora se complete sola, la imagen se envía a un
+            servicio de inteligencia artificial que lee solamente el importe
+            total, el consumo en kWh, los días del período y el nombre de la
+            distribuidora. La factura puede mostrar también tu nombre, tu
+            domicilio y tu número de cliente: esos datos no se extraen, y
+            nosotros no guardamos la imagen. Subir la factura es opcional;
+            podés cargar los números a mano.
+          </p>
           <p>Cuando usás el formulario de contacto te pedimos:</p>
           <ul>
             <li>Nombre</li>
@@ -142,6 +152,11 @@ export const PoliticaPrivacidadUI = () => {
             <li>
               <strong>Vercel Inc.</strong> Es la empresa donde está alojado el
               sitio.
+            </li>
+            <li>
+              <strong>Anthropic, PBC.</strong> Si subís una foto o PDF de tu
+              factura, su servicio de inteligencia artificial (Claude) la
+              procesa para leer los números de consumo e importe.
             </li>
           </ul>
           <p>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import styles from "./CalculadoraElectrica.module.css";
 import { enviarLead, track } from "./leads";
 import { useDolarBlue } from "./cotizacion";
+import { leerFactura } from "./leerFactura";
 
 // ── Constantes técnicas ──
 // Horas de sol pico, promedio anual, para el área de cobertura (Buenos Aires).
@@ -97,6 +98,49 @@ export const CalculadoraElectricaUI: React.FC = () => {
   >({});
   const [result, setResult] = useState<Resultado | null>(null);
   const [loading, setLoading] = useState(false);
+
+  // ── Lectura de la factura con IA ──
+  // "leida" queda en true si los números vinieron de la foto, para que el
+  // lead lo diga y quien atiende sepa que son datos reales, no estimados.
+  const [lectura, setLectura] = useState<"idle" | "leyendo" | "ok" | "error">("idle");
+  const [mensajeLectura, setMensajeLectura] = useState("");
+  const [leida, setLeida] = useState(false);
+
+  const alElegirFactura = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const archivo = e.target.files?.[0];
+    e.target.value = ""; // permite volver a elegir el mismo archivo
+    if (!archivo) return;
+
+    setLectura("leyendo");
+    setMensajeLectura("");
+    try {
+      const datos = await leerFactura(archivo);
+      setForm((p) => ({
+        ...p,
+        factura: datos.total_mensual_ars ? String(datos.total_mensual_ars) : p.factura,
+        kwh: datos.consumo_mensual_kwh ? String(datos.consumo_mensual_kwh) : p.kwh,
+      }));
+      setErrors((p) => ({ ...p, factura: undefined, kwh: undefined }));
+      setLeida(true);
+
+      const partes = [
+        datos.distribuidora ? `Factura de ${datos.distribuidora} leída.` : "Factura leída.",
+        datos.ajustado_a_mensual && datos.dias_periodo
+          ? `Era de ${datos.dias_periodo} días: la pasamos a valores mensuales.`
+          : "",
+        !datos.total_mensual_ars || !datos.consumo_mensual_kwh
+          ? "Un dato no se leía bien: completalo a mano."
+          : "Revisá que los números coincidan.",
+      ];
+      setMensajeLectura(partes.filter(Boolean).join(" "));
+      setLectura("ok");
+    } catch (err) {
+      setMensajeLectura(
+        err instanceof Error ? err.message : "No pudimos leer la factura. Cargá los datos a mano.",
+      );
+      setLectura("error");
+    }
+  };
 
   const set = (field: keyof FormState, value: string) => {
     setForm((p) => ({ ...p, [field]: value }));
@@ -207,7 +251,7 @@ export const CalculadoraElectricaUI: React.FC = () => {
         email: form.email.trim() || undefined,
         tipo_instalacion: TIPO_LABELS[form.tipo],
         consumo: tieneConsumo
-          ? `${Math.round(consumoKwh)} kWh/mes · factura $${pesos(facturaArs)} · $${pesos(costoEfectivo)}/kWh`
+          ? `${Math.round(consumoKwh)} kWh/mes · factura $${pesos(facturaArs)} · $${pesos(costoEfectivo)}/kWh${leida ? " · leído de foto de factura" : ""}`
           : `~${Math.round(consumoKwh)} kWh/mes ESTIMADOS · factura $${pesos(facturaArs)} · $${pesos(costoEfectivo)}/kWh (promedio nacional)`,
         sistema: `${parseFloat(potenciaSistemaKw.toFixed(2))} kWp (${cantidadPaneles} paneles)`,
         ahorro_mensual_ars: ahorroMensualArs,
@@ -248,6 +292,9 @@ export const CalculadoraElectricaUI: React.FC = () => {
       email: "",
     });
     setErrors({});
+    setLectura("idle");
+    setMensajeLectura("");
+    setLeida(false);
   };
 
   return (
@@ -384,6 +431,39 @@ export const CalculadoraElectricaUI: React.FC = () => {
             {!result ? (
               <>
                 <p className={styles.cardTitle}>Datos de tu última factura</p>
+
+                {/* Lectura automática de la factura */}
+                <div className={styles.lecturaBox}>
+                  <label
+                    className={`${styles.lecturaBtn} ${lectura === "leyendo" ? styles.lecturaBtnOcupado : ""}`}
+                  >
+                    <input
+                      type="file"
+                      accept="image/*,application/pdf"
+                      className={styles.lecturaInput}
+                      onChange={alElegirFactura}
+                      disabled={lectura === "leyendo"}
+                    />
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z" />
+                      <circle cx="12" cy="13" r="4" />
+                    </svg>
+                    {lectura === "leyendo" ? "Leyendo tu factura…" : "Subí una foto de tu factura"}
+                  </label>
+                  {lectura === "idle" && (
+                    <span className={styles.lecturaAyuda}>
+                      La leemos y completamos los datos por vos. También sirve el PDF.
+                    </span>
+                  )}
+                  {(lectura === "ok" || lectura === "error") && (
+                    <span
+                      className={lectura === "ok" ? styles.lecturaOk : styles.error}
+                      role="status"
+                    >
+                      {mensajeLectura}
+                    </span>
+                  )}
+                </div>
 
                 {/* Tipo de instalación */}
                 <div className={styles.field}>
