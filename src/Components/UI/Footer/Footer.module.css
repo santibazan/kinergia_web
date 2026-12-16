@@ -81,7 +81,8 @@
 
 .bottom {
   border-top: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 1.25rem 1.25rem;
+  /* Abajo deja lugar para el botón flotante de WhatsApp, que si no tapa el texto */
+  padding: 1.25rem 1.25rem calc(1.25rem + 80px);
   text-align: center;
 }
 
@@ -94,6 +95,13 @@
 .owner {
   color: #a78bfa;
   font-weight: 500;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.owner:hover {
+  color: #c4b5fd;
+  text-decoration: underline;
 }
 
 /* Responsive */

@@ -70,7 +70,15 @@ const FooterUI: React.FC = () => {
             Política de privacidad
           </Link>
           . Desarrollado por{" "}
-          <span className={styles.owner}>Santiago Bazán</span>.
+          <a
+            href="https://www.linkedin.com/in/santiago-bazan-373795275/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={styles.owner}
+          >
+            Santiago Bazán
+          </a>
+          .
         </p>
       </div>
     </footer>
