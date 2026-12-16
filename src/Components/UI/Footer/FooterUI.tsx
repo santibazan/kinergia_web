@@ -26,8 +26,8 @@ const FooterUI: React.FC = () => {
           <h4 className={styles.columnTitle}>Navegación</h4>
           <ul className={styles.linkList}>
             <li><Link to="/" className={styles.link}>Inicio</Link></li>
-            <li><Link to="/nosotros" className={styles.link}>Sobre nosotros</Link></li>
-            <li><Link to="/projects" className={styles.link}>Proyectos</Link></li>
+            <li><Link to="/calculadoras" className={styles.link}>Calculadoras</Link></li>
+            <li><Link to="/productos" className={styles.link}>Productos</Link></li>
             <li><Link to="/contacto" className={styles.link}>Contacto</Link></li>
           </ul>
         </div>
@@ -49,11 +49,11 @@ const FooterUI: React.FC = () => {
           <ul className={styles.linkList}>
             <li>
               <a href="mailto:contacto@kinergiasas.com" className={styles.link}>
-                contacto@kinergia.com
+                contacto@kinergiasas.com
               </a>
             </li>
             <li>
-              <a href="tel:+541126314831" className={styles.link}>
+              <a href="tel:+5491126314831" className={styles.link}>
                 +54 11 2631-4831
               </a>
             </li>
@@ -65,7 +65,11 @@ const FooterUI: React.FC = () => {
       {/* Barra inferior */}
       <div className={styles.bottom}>
         <p className={styles.copyright}>
-          © {currentYear} Kinergia. Todos los derechos reservados. Desarrollado por{" "}
+          © {currentYear} Kinergia. Todos los derechos reservados.{" "}
+          <Link to="/politica-privacidad" className={styles.link}>
+            Política de privacidad
+          </Link>
+          . Desarrollado por{" "}
           <span className={styles.owner}>Santiago Bazán</span>.
         </p>
       </div>

@@ -3,6 +3,7 @@ import { ReactLenis } from "lenis/react";
 import { AppRouter } from "./Routes/AppRouter";
 import ScrollToTop from "./Components/UI/Scroll/ScrollToTop";
 import BotonSubir from "./Components/UI/Scroll/BotonSubir";
+import AvisoCookies from "./Components/UI/Legal/AvisoCookies";
 import BotonWhatsApp from "./Components/UI/WhatsApp/BotonWhatsApp";
 import { capturarAtribucion } from "./Components/UI/Calculadora/leads";
 
@@ -53,6 +54,7 @@ function App() {
       <AppRouter />
       <BotonSubir />
       <BotonWhatsApp />
+      <AvisoCookies />
     </>
   );
 

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import styles from "./CalculadoraElectrica.module.css";
 import { enviarLead, track } from "./leads";
+import { useDolarBlue } from "./cotizacion";
 
 // ── Constantes técnicas ──
 // Horas de sol pico, promedio anual, para el área de cobertura (Buenos Aires).
@@ -11,7 +12,14 @@ const HORAS_SOL_PICO = 4.8; // horas de sol pico, promedio anual — Buenos Aire
 const EFICIENCIA_SISTEMA = 0.82; // pérdidas por temperatura, inversor, cableado
 const POTENCIA_PANEL_W = 615; // panel estándar monocristalino actual
 const PRECIO_WP_USD = 0.5; // precio instalado por Wp (USD, mercado ARG 2026)
-const TC = 1500; // tipo de cambio ARS/USD
+
+// Costo efectivo del kWh para quien no tiene la factura a mano.
+// Origen: informe del IIEP-UBA/Conicet de octubre de 2026 — factura media
+// nacional sin subsidio de $95.641 para un consumo de 265 kWh/mes, o sea
+// unos $361/kWh. Contrastado contra una factura real de EDEMSA (Mendoza):
+// $69.266 por 200 kWh = $346/kWh.
+// ⚠️ Las tarifas suben seguido: revisar este número cada pocos meses.
+const COSTO_KWH_PROMEDIO_ARS = 360;
 // const VIDA_UTIL_ANOS = 25;
 
 // Rango plausible de costo efectivo ($/kWh) para detectar datos mal cargados.
@@ -36,6 +44,7 @@ interface Resultado {
   consumoKwh: number;
   facturaArs: number;
   costoEfectivoArsKwh: number;
+  consumoEstimado: boolean; // true = los kWh se dedujeron del importe
   potenciaSistemaKw: number;
   cantidadPaneles: number;
   coberturaPorc: number;
@@ -73,6 +82,8 @@ const COBERTURA_POR_TIPO: Record<Tipo, number> = {
 const pesos = (n: number) => n.toLocaleString("es-AR", { maximumFractionDigits: 0 });
 
 export const CalculadoraElectricaUI: React.FC = () => {
+  // Cotización del día; si la API falla, cae al respaldo.
+  const tc = useDolarBlue();
   const [form, setForm] = useState<FormState>({
     factura: "",
     kwh: "",
@@ -99,10 +110,15 @@ export const CalculadoraElectricaUI: React.FC = () => {
 
     if (!form.factura || !(factura > 0))
       e.factura = "Ingresá el total de tu factura";
-    if (!form.kwh || !(kwh > 0))
-      e.kwh = "Ingresá los kWh consumidos en el mes";
 
-    // Si ambos están cargados, verificamos que la división dé algo razonable.
+    // El consumo es opcional. Casi todo el mundo sabe cuánto paga de luz,
+    // pero muy poca gente sabe cuántos kWh gastó: es un dato que hay que ir
+    // a buscar al detalle de la factura. Sin él lo deducimos del importe.
+    // Si igual lo cargan, tiene que ser un número válido.
+    if (form.kwh.trim() && !(kwh > 0))
+      e.kwh = "Si cargás el consumo, tiene que ser mayor a cero";
+
+    // Con ambos cargados, verificamos que la división dé algo razonable.
     if (factura > 0 && kwh > 0) {
       const costo = factura / kwh;
       if (costo < COSTO_MIN_ARS || costo > COSTO_MAX_ARS) {
@@ -124,12 +140,20 @@ export const CalculadoraElectricaUI: React.FC = () => {
     setLoading(true);
 
     setTimeout(() => {
-      const consumoKwh = parseFloat(form.kwh);
       const facturaArs = parseFloat(form.factura);
+      const tieneConsumo = form.kwh.trim() !== "" && parseFloat(form.kwh) > 0;
 
       // 1. Costo efectivo: lo que realmente pagás por cada kWh, con cargos
       //    fijos e impuestos incluidos. Suele ser muy superior a la tarifa.
-      const costoEfectivo = facturaArs / consumoKwh;
+      //    Si no cargaron el consumo usamos el promedio nacional, y con él
+      //    deducimos cuántos kWh gastaron a partir de lo que pagaron.
+      const costoEfectivo = tieneConsumo
+        ? facturaArs / parseFloat(form.kwh)
+        : COSTO_KWH_PROMEDIO_ARS;
+
+      const consumoKwh = tieneConsumo
+        ? parseFloat(form.kwh)
+        : facturaArs / COSTO_KWH_PROMEDIO_ARS;
 
       // 2. Potencia del sistema necesaria (kWp)
       const energiaDiariaKwh = consumoKwh / 30;
@@ -153,7 +177,7 @@ export const CalculadoraElectricaUI: React.FC = () => {
       const potenciaInstalada = cantidadPaneles * POTENCIA_PANEL_W; // Wp
       const inversionUsd =
         Math.round((potenciaInstalada * PRECIO_WP_USD) / 100) * 100;
-      const inversionArs = inversionUsd * TC;
+      const inversionArs = inversionUsd * tc;
 
       // 6. Payback simple
       const payback = parseFloat((inversionArs / ahorroAnualArs).toFixed(1));
@@ -162,6 +186,7 @@ export const CalculadoraElectricaUI: React.FC = () => {
         consumoKwh: Math.round(consumoKwh),
         facturaArs: Math.round(facturaArs),
         costoEfectivoArsKwh: Math.round(costoEfectivo),
+        consumoEstimado: !tieneConsumo,
         potenciaSistemaKw: parseFloat(potenciaSistemaKw.toFixed(2)),
         cantidadPaneles,
         coberturaPorc: Math.round(cobertura * 100),
@@ -181,7 +206,9 @@ export const CalculadoraElectricaUI: React.FC = () => {
         whatsapp: form.whatsapp.trim(),
         email: form.email.trim() || undefined,
         tipo_instalacion: TIPO_LABELS[form.tipo],
-        consumo: `${Math.round(consumoKwh)} kWh/mes · factura $${pesos(facturaArs)} · $${pesos(costoEfectivo)}/kWh`,
+        consumo: tieneConsumo
+          ? `${Math.round(consumoKwh)} kWh/mes · factura $${pesos(facturaArs)} · $${pesos(costoEfectivo)}/kWh`
+          : `~${Math.round(consumoKwh)} kWh/mes ESTIMADOS · factura $${pesos(facturaArs)} · $${pesos(costoEfectivo)}/kWh (promedio nacional)`,
         sistema: `${parseFloat(potenciaSistemaKw.toFixed(2))} kWp (${cantidadPaneles} paneles)`,
         ahorro_mensual_ars: ahorroMensualArs,
         inversion_usd: inversionUsd,
@@ -398,7 +425,8 @@ export const CalculadoraElectricaUI: React.FC = () => {
 
                 <div className={styles.field}>
                   <label className={styles.label} htmlFor="c-kwh">
-                    Consumo de ese mismo período
+                    Consumo de ese mismo período{" "}
+                    <span className={styles.opcional}>(opcional)</span>
                   </label>
                   <div className={styles.inputWrap}>
                     <input
@@ -413,8 +441,13 @@ export const CalculadoraElectricaUI: React.FC = () => {
                     />
                     <span className={styles.suffix}>kWh</span>
                   </div>
-                  {errors.kwh && (
+                  {errors.kwh ? (
                     <span className={styles.error}>{errors.kwh}</span>
+                  ) : (
+                    <span className={styles.ayuda}>
+                      Está en el detalle de tu factura. Si no lo encontrás,
+                      dejalo vacío: lo estimamos nosotros.
+                    </span>
                   )}
                 </div>
 
@@ -497,10 +530,23 @@ export const CalculadoraElectricaUI: React.FC = () => {
                     <span className={styles.costUnit}> / kWh</span>
                   </p>
                   <p className={styles.costNote}>
-                    Surge de dividir tu factura de $
-                    {pesos(result.facturaArs)} por los {result.consumoKwh} kWh
-                    que consumiste. Incluye cargos fijos, impuestos y tasas, por
-                    eso es más alto que la tarifa que figura en el detalle.
+                    {result.consumoEstimado ? (
+                      <>
+                        Es un promedio nacional. Como no cargaste los kWh,
+                        estimamos que con ${pesos(result.facturaArs)} consumís
+                        unos {result.consumoKwh} kWh por mes. Si encontrás los
+                        kWh en tu factura y los cargás, el cálculo se ajusta
+                        bastante.
+                      </>
+                    ) : (
+                      <>
+                        Surge de dividir tu factura de $
+                        {pesos(result.facturaArs)} por los {result.consumoKwh}{" "}
+                        kWh que consumiste. Incluye cargos fijos, impuestos y
+                        tasas, por eso es más alto que la tarifa que figura en
+                        el detalle.
+                      </>
+                    )}
                   </p>
                 </div>
 

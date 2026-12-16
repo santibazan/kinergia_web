@@ -510,3 +510,19 @@
   }
   .savingsDivider { display: none; }
 }
+/* Marca de campo no obligatorio, dentro de la etiqueta */
+.opcional {
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: 0.6;
+}
+
+/* Aclaración bajo un campo, cuando no hay error que mostrar */
+.ayuda {
+  display: block;
+  margin-top: 5px;
+  font-size: 0.74rem;
+  line-height: 1.4;
+  opacity: 0.6;
+}

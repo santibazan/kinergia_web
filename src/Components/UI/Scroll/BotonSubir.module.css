@@ -69,3 +69,14 @@
     transform: none;
   }
 }
+/* Mientras el aviso de cookies está en pantalla, el botón sube para no
+   quedar tapado. El atributo lo pone y lo saca AvisoCookies. */
+body[data-aviso-cookies="1"] .boton {
+  bottom: calc(6.5rem + 68px);
+}
+
+@media (max-width: 768px) {
+  body[data-aviso-cookies="1"] .boton {
+    bottom: calc(10rem + 66px);
+  }
+}

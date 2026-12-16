@@ -10,6 +10,7 @@ import { ProductosScreen } from "../Components/Screens/Productos/ProductosScreen
 import { CalculadoraElectricaScreen } from "../Components/Screens/Solar/CalculadoraElectricaScreen";
 import { CalculadoraSolarScreen } from "../Components/Screens/Solar/CalculadoraSolarScreen";
 import { CalculadorasScreen } from "../Components/Screens/Calculadora/CalculadorasScreen";
+import { PoliticaPrivacidadScreen } from "../Components/Screens/Legal/PoliticaPrivacidadScreen";
 
 
 export const AppRouter = () => {
@@ -24,6 +25,7 @@ export const AppRouter = () => {
       <Route path="/calculadoras" element={<CalculadorasScreen />} />
       <Route path="/calculadora-electrica" element={<CalculadoraElectricaScreen />} />
       <Route path="/calculadora-termotanque" element={<CalculadoraSolarScreen />} />
+      <Route path="/politica-privacidad" element={<PoliticaPrivacidadScreen />} />
     </Routes>
   );
 };

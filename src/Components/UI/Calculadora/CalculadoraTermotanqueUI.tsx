@@ -1,6 +1,7 @@
 import { useState } from "react";
 import styles from "./CalculadoraTermotanque.module.css";
 import { enviarLead, track } from "./leads";
+import { useDolarBlue } from "./cotizacion";
 
 // ── Constantes técnicas (datos reales Argentina 2026) ──
 const PRECIO_GAS_M3_ARS = 650; // $/m³ de gas natural promedio
@@ -14,7 +15,6 @@ const EFICIENCIA_COLECTOR = 0.55; // eficiencia térmica colector plano
 const AREA_COLECTOR_M2 = 2; // área de un colector solar plano estándar
 const COBERTURA_SOLAR = 0.75; // % del consumo anual cubierto por el sistema solar
 const PRECIO_M2_INSTALADO_USD = 200; // USD por m² de colector instalado (colector + tanque + instalación)
-const TC = 1500; // tipo de cambio ARS/USD (referencia julio 2026)
 // const VIDA_UTIL_ANOS = 20;
 const LITROS_POR_PERSONA_DIA = 50; // consumo promedio de agua caliente sanitaria por persona/día
 const TANQUES_ESTANDAR_LITROS = [150, 200, 300, 400, 500, 750, 1000];
@@ -53,6 +53,8 @@ const TIPO_LABELS: Record<Tipo, string> = {
 };
 
 export const CalculadoraTermotanqueUI: React.FC = () => {
+  // Cotización del día; si la API falla, cae al respaldo.
+  const tc = useDolarBlue();
   const [form, setForm] = useState<FormState>({
     modo: "personas",
     personas: "",
@@ -137,7 +139,7 @@ export const CalculadoraTermotanqueUI: React.FC = () => {
       // 7. Inversión estimada
       const inversionUsd =
         Math.round((areaInstaladaM2 * PRECIO_M2_INSTALADO_USD) / 100) * 100;
-      const inversionArs = inversionUsd * TC;
+      const inversionArs = inversionUsd * tc;
 
       // 8. Payback simple
       const payback = parseFloat((inversionArs / ahorroAnualArs).toFixed(1));
